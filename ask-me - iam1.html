@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Maroc Telecom — Chat Widget (Direct Line)</title>
+
+  <script src="https://cdn.botframework.com/botframework-webchat/latest/webchat.js"></script>
+
+  <style>
+    :root{
+      --brand:#E11F27;
+      --panelW: 390px;
+      --panelH: 600px;
+    }
+
+    body{ font-family: Arial, sans-serif; margin:0; background:#fafafa; }
+
+    .chat-fab{
+      position:fixed; right:18px; bottom:18px;
+      width:56px; height:56px; border-radius:50%;
+      background:var(--brand); color:#fff; border:none;
+      box-shadow:0 10px 24px rgba(0,0,0,.25);
+      cursor:pointer; font-size:22px;
+      display:flex; align-items:center; justify-content:center;
+      z-index:9999;
+    }
+
+    .chat-panel{
+      position:fixed; right:18px; bottom:86px;
+      width:var(--panelW); height:var(--panelH);
+      border-radius:14px; overflow:hidden;
+      box-shadow:0 18px 50px rgba(0,0,0,.30);
+      background:#fff; display:none; flex-direction:column;
+      z-index:9999;
+    }
+    .chat-panel.open{ display:flex; }
+
+    .chat-header{
+      background:var(--brand); color:#fff;
+      padding:10px 12px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .chat-brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+    .chat-logo{
+      width:34px; height:34px; border-radius:8px;
+      background:#fff; object-fit:contain; padding:3px;
+    }
+    .chat-title-wrap{ display:flex; flex-direction:column; line-height:1.1; min-width:0; }
+    .chat-title{ font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .chat-status{ font-size:12px; opacity:.95; }
+    .chat-close{ background:transparent; border:none; color:#fff; font-size:20px; cursor:pointer; }
+
+    #webchat{ width:100%; height:100%; }
+
+    @media (max-width: 480px){
+      :root{ --panelW: calc(100vw - 24px); --panelH: 70vh; }
+      .chat-panel{ right:12px; bottom:78px; }
+      .chat-fab{ right:12px; bottom:12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <button class="chat-fab" id="chatFab" aria-label="Ouvrir le chat">💬</button>
+
+  <div class="chat-panel" id="chatPanel" role="dialog" aria-modal="true">
+    <div class="chat-header">
+      <div class="chat-brand">
+        <img class="chat-logo" src="logo.gif" alt="Logo" onerror="this.style.display='none'"/>
+        <div class="chat-title-wrap">
+          <div class="chat-title">Maroc Telecom</div>
+          <div class="chat-status">Online</div>
+        </div>
+      </div>
+      <button class="chat-close" id="chatClose" aria-label="Fermer">✕</button>
+    </div>
+
+    <div id="webchat"></div>
+  </div>
+
+  <script>
+    const BRAND_COLOR = "#E11F27";
+    const LOCALE = "fr-FR";
+
+    const TOKEN_ENDPOINT_URL =
+      "https://default8ecf34c29e89427fa7975728c4280f.1a.environment.api.powerplatform.com/powervirtualagents/botsbyschema/new_MarocTelecom/directline/token?api-version=2022-03-01-preview";
+
+    document.documentElement.style.setProperty('--brand', BRAND_COLOR);
+
+    const fab = document.getElementById('chatFab');
+    const panel = document.getElementById('chatPanel');
+    const closeBtn = document.getElementById('chatClose');
+
+    fab.addEventListener('click', async () => {
+      panel.classList.toggle('open');
+
+      if (panel.classList.contains('open') && !window.__chatLoaded) {
+        window.__chatLoaded = true;
+        await loadChat();
+      }
+    });
+
+    closeBtn.addEventListener('click', () => panel.classList.remove('open'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') panel.classList.remove('open');
+    });
+
+    async function getDirectLineToken() {
+      const res = await fetch(TOKEN_ENDPOINT_URL, { method: "POST" });
+      if (!res.ok) throw new Error("Token fetch failed: " + res.status);
+      const data = await res.json();
+      return data.token;
+    }
+
+    async function loadChat() {
+      const token = await getDirectLineToken();
+      const directLine = window.WebChat.createDirectLine({ token });
+
+      const styleOptions = {
+        accent: BRAND_COLOR,
+        primaryFont: "Arial",
+        bubbleBorderRadius: 12,
+        bubbleBackground: "#F4F6F8",
+        bubbleFromUserBackground: "#E9F2FF",
+        bubbleFromUserBorderRadius: 12,
+        sendBoxBackground: "#FFFFFF",
+        sendBoxBorderTop: "1px solid #eee"
+      };
+
+      window.WebChat.renderWebChat(
+        { directLine, locale: LOCALE, styleOptions },
+        document.getElementById("webchat")
+      );
+
+      // Optionnel: envoyer un event de démarrage (si tu le gères dans Copilot Studio)
+      // directLine.postActivity({
+      //   type: "event",
+      //   name: "startConversation",
+      //   value: { source: "website" }
+      // }).subscribe();
+    }
+  </script>
+</body>
+</html>
